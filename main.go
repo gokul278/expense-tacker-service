@@ -53,6 +53,12 @@ func main() {
 
 		api.POST("/budget", controller.SetBudget)
 		api.GET("/budget", controller.GetBudget)
+
+		// Vault routes
+		api.GET("/vault/balance", controller.GetVaultBalance)
+		api.POST("/vault/update", controller.UpdateVaultBalance)
+		api.GET("/vault/history", controller.GetVaultHistory)
+		api.DELETE("/vault/history/:id", controller.DeleteVaultTransaction)
 	}
 
 	port := os.Getenv("PORT")

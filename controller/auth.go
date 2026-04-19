@@ -16,8 +16,11 @@ import (
 )
 
 func Register(c *gin.Context) {
-	var user model.User
-	if err := c.ShouldBindJSON(&user); err != nil {
+	var registerData struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if err := c.ShouldBindJSON(&registerData); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
@@ -26,19 +29,23 @@ func Register(c *gin.Context) {
 
 	// Check if user already exists
 	var existingUser model.User
-	err := collection.FindOne(context.TODO(), bson.M{"email": user.Email}).Decode(&existingUser)
+	err := collection.FindOne(context.TODO(), bson.M{"email": registerData.Email}).Decode(&existingUser)
 	if err == nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "User already exists"})
 		return
 	}
 
 	// Hash password
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(user.Password), bcrypt.DefaultCost)
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(registerData.Password), bcrypt.DefaultCost)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not hash password"})
 		return
 	}
-	user.Password = string(hashedPassword)
+
+	user := model.User{
+		Email:    registerData.Email,
+		Password: string(hashedPassword),
+	}
 
 	_, err = collection.InsertOne(context.TODO(), user)
 	if err != nil {
