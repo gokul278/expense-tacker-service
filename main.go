@@ -49,6 +49,7 @@ func main() {
 	{
 		api.POST("/expenses", controller.CreateExpense)
 		api.GET("/expenses", controller.GetExpenses)
+		api.PUT("/expenses/:id", controller.UpdateExpense)
 		api.DELETE("/expenses/:id", controller.DeleteExpense)
 
 		api.POST("/budget", controller.SetBudget)
@@ -58,6 +59,7 @@ func main() {
 		api.GET("/vault/balance", controller.GetVaultBalance)
 		api.POST("/vault/update", controller.UpdateVaultBalance)
 		api.GET("/vault/history", controller.GetVaultHistory)
+		api.PUT("/vault/history/:id", controller.UpdateVaultTransaction)
 		api.DELETE("/vault/history/:id", controller.DeleteVaultTransaction)
 	}
 

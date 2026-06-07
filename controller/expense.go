@@ -121,3 +121,49 @@ func DeleteExpense(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"message": "Expense deleted"})
 }
+
+func UpdateExpense(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := primitive.ObjectIDFromHex(idStr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid ID format"})
+		return
+	}
+	userId := c.MustGet("userId").(primitive.ObjectID)
+
+	var expense model.Expense
+	if err := c.ShouldBindJSON(&expense); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	collection := internal.GetCollection(internal.DB, "expenses")
+
+	update := bson.M{
+		"$set": bson.M{
+			"name":       expense.Name,
+			"amount":     expense.Amount,
+			"date":       expense.Date,
+			"category":   expense.Category,
+			"mode":       expense.Mode,
+			"month":      expense.Month,
+			"year":       expense.Year,
+			"tag":        expense.Tag,
+			"recurring":  expense.Recurring,
+			"notes":      expense.Notes,
+			"fundSource": expense.FundSource,
+		},
+	}
+
+	_, err = collection.UpdateOne(
+		context.TODO(),
+		bson.M{"_id": id, "userId": userId},
+		update,
+	)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not update expense"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Expense updated"})
+}

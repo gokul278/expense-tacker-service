@@ -135,3 +135,51 @@ func DeleteVaultTransaction(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"message": "Record deleted"})
 }
+
+// UpdateVaultTransaction updates an existing vault transaction
+func UpdateVaultTransaction(c *gin.Context) {
+	idStr := c.Param("id")
+	id, err := primitive.ObjectIDFromHex(idStr)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid ID format"})
+		return
+	}
+	userId := c.MustGet("userId").(primitive.ObjectID)
+
+	var tx model.VaultTransaction
+	if err := c.ShouldBindJSON(&tx); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	if tx.Amount < 0 {
+		tx.Amount = -tx.Amount
+	}
+
+	collection := internal.GetCollection(internal.DB, "vault_transactions")
+
+	update := bson.M{
+		"$set": bson.M{
+			"name":      tx.Name,
+			"amount":    tx.Amount,
+			"type":      tx.Type,
+			"category":  tx.Category,
+			"mode":      tx.Mode,
+			"recurring": tx.Recurring,
+			"notes":     tx.Notes,
+			"date":      tx.Date,
+		},
+	}
+
+	_, err = collection.UpdateOne(
+		context.TODO(),
+		bson.M{"_id": id, "userId": userId},
+		update,
+	)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not update record"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Record updated"})
+}
